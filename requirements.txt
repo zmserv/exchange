@@ -1,1 +1,4 @@
+# Backend runtime dependency (Flask installs its transitive dependencies).
+# SQLite, JSON, Decimal, HMAC and other imports are Python standard library.
+# Frontend is static HTML/CSS/JS; PythonAnywhere provides WSGI.
 Flask>=3.0,<4
