@@ -1,15 +1,53 @@
-# Standalone Flask backend
+# Standalone Flask exchange backend
 
-Copy only the contents of this folder to your PythonAnywhere project directory. Install with `pip install -r requirements.txt`. Run locally with `python server.py` (port 8080).
+This directory is the complete backend deployment unit. Copy only the contents of `backend/` to your PythonAnywhere project directory. Nothing outside this directory is read or required.
 
-## PythonAnywhere
-Add the directory containing server.py to sys.path in your WSGI file, then `from server import app as application`. Set EXCHANGE_ADMIN_PASSWORD to a strong unique password in the WSGI environment before importing. Admin username is admin. Without a password, admin is disabled. Optionally set EXCHANGE_DB to an absolute writable SQLite path and EXCHANGE_FRONTEND_ORIGIN to the frontend origin (default https://zmserv.github.io). Reload the web app.
+## Install and deploy
 
-The database defaults to exchange.sqlite3 beside server.py and is created on startup. Keep it private and out of Git. Edit rates.json in this directory to change rates; it is now independent of the frontend's rates file. Keep both copies in sync manually when needed.
+```bash
+cd /home/zmserv/exchange
+pip install -r requirements.txt
+```
 
-## API
-GET /v1/assets and /v1/pairs. POST /v1/quotes with JSON pair_id and amount. POST /v1/orders with quote_id, destination_address, optional destination_memo and contact_email, and an Idempotency-Key header. GET /v1/orders/<id> with Authorization: Bearer <status_token>. Quotes expire after five minutes. GET / returns service status; /admin provides manual order management.
+Set the directory containing `server.py` on `sys.path` in your PythonAnywhere WSGI file:
 
-Positive buy rates create DUCO-to-coin pairs; positive sell rates create coin-to-DUCO pairs. Rates are target units per source unit. min_sell applies to sell pairs. Maximum is 1 billion source units.
+```python
+import sys
+sys.path.insert(0, "/home/zmserv/exchange")
+from server import app as application
+```
 
-The backend does not verify deposits or send payouts. Establish verified deposit instructions and reconciliation procedures before accepting funds. No tests have been run.
+Reload the web app and visit `/setup`. On the first visit, create an admin username and password (minimum 12 characters). The setup route disables itself once the account is created. The password is stored as a password hash in the private SQLite database, not in source control or config.txt. Admin access uses HTTP Basic authentication; serve the site over HTTPS.
+
+## Backend files
+
+- `server.py`: Flask API, first-run setup, admin panel and rate editor.
+- `rates.json`: starting rates; after setup, edit them through `/admin`.
+- `config.txt`: backend-side counterpart to the frontend config.js settings.
+- `exchange.sqlite3`: created automatically beside server.py; stores orders, quotes and admin credentials. Keep it private and persistent.
+
+## config.txt
+
+The file uses simple `key=value` lines:
+
+```
+frontendBase=https://zmserv.github.io/exchange/
+apiBase=
+ratesPath=api/v1/rates
+```
+
+`frontendBase` controls the allowed CORS origin. `apiBase` records the public API base URL for deployment reference. `ratesPath` records the rates endpoint path. The backend reads this file from its own directory only.
+
+## Rates and API
+
+The admin panel lets you update each asset's listed status, buy rate, sell rate, minimum sell amount, liquidity label and notice. Changes are saved atomically to this backend's `rates.json` and take effect on subsequent API requests. Buy rates create DUCO-to-asset pairs; sell rates create asset-to-DUCO pairs.
+
+- `GET /`: service status and whether initial setup is required.
+- `GET /v1/assets`, `GET /v1/pairs`.
+- `POST /v1/quotes` with JSON `pair_id` and `amount`.
+- `POST /v1/orders` with `quote_id`, `destination_address`, optional `destination_memo` and `contact_email`, plus an `Idempotency-Key` header.
+- `GET /v1/orders/<id>` with `Authorization: Bearer <status_token>`.
+- `GET /setup`: one-time administrator setup.
+- `GET /admin`: rate editor and manual order desk.
+
+Quotes expire after five minutes. The backend does not verify deposits or send payouts. Establish verified deposit instructions and reconciliation procedures before accepting funds.
