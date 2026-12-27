@@ -1,4 +1,6 @@
-# ZMServ Exchange
+# ZMServ Exchange (demo workflow)
+
+> **Demo-only build:** this project records simulated exchange orders for software/workflow testing. It does not process real deposits or payouts. Do not send real funds to addresses displayed or entered in this demo.
 
 Frontend: https://zmserv.github.io/exchange/
 
@@ -14,12 +16,13 @@ Edit root `config.js`: `frontendBase` is the public Pages URL (used for CORS), `
 
 - GET `/v1/assets`, `/v1/pairs`
 - POST `/v1/quotes` with pair_id and amount
-- POST `/v1/orders` with quote_id, destination_address, optional destination_memo and contact_email; supply Idempotency-Key
+- POST `/v1/orders` with quote_id, required from_address and destination_address, optional destination_memo and contact_email; supply Idempotency-Key
+- GET `/v1/orders/lookup?coin=<coin-id>&address=<wallet>` returns limited details for matching open demo orders (sender wallet on the source coin or destination wallet on the target coin)
 - GET `/v1/orders/<id>` with bearer status token
 - `/admin`: authenticated manual order desk
 
 ## Operations
 
-The backend records orders and supports manual status changes. It does not automatically verify deposits, validate all wallet addresses, or send payouts. Establish verified deposit instructions, network-specific validation, reconciliation and secure payout procedures before accepting funds. Never send funds based on an unverified order.
+The backend records simulated orders and supports manual status changes. Sender and destination wallet addresses are stored separately. The public tracker only returns limited fields for open orders matching the selected coin and wallet. No blockchain verification, deposit handling, or payout functionality is provided in this demo build.
 
 See [LICENSE](LICENSE).
