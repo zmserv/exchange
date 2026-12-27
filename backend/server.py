@@ -6,17 +6,15 @@ import sqlite3, json, os, re, secrets, time, hmac
 from functools import wraps
 from urllib.parse import urlsplit
 
-def load_config():
-    raw=(ROOT / "config.js").read_text(encoding="utf-8").strip()
-    return json.loads(raw.removeprefix("window.EXCHANGE_CONFIG = ").rstrip(";"))
-
-
-ROOT = Path(__file__).resolve().parent.parent
-DB = Path(os.environ.get("EXCHANGE_DB", str(ROOT / "backend" / "exchange.sqlite3")))
+ROOT = Path(__file__).resolve().parent
+DB = Path(os.environ.get("EXCHANGE_DB", str(ROOT / "exchange.sqlite3")))
+RATES = ROOT / "rates.json"
+FRONTEND_ORIGIN = os.environ.get("EXCHANGE_FRONTEND_ORIGIN", "https://zmserv.github.io")
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 16384
 STATES = {"awaiting_deposit":["confirming","expired","manual_review"],"confirming":["processing","manual_review"],"processing":["completed","manual_review","failed"],"manual_review":["confirming","processing","refunded","failed"],"expired":["manual_review"],"failed":["manual_review"],"completed":[],"refunded":[]}
 def db():
+    DB.parent.mkdir(parents=True, exist_ok=True)
     c=sqlite3.connect(DB, timeout=10)
     c.row_factory=sqlite3.Row
     return c
@@ -29,7 +27,7 @@ def uid(): return secrets.token_urlsafe(24)
 def now(): return int(time.time())
 def err(code, name): return jsonify(error={"code":name}), code
 def catalog():
-    with (ROOT / load_config()["ratesPath"]).open() as f:
+    with RATES.open() as f:
         rates=json.load(f, parse_float=Decimal)["result"]
     assets=[{"id":"duco","name":"Duino-Coin","network":"duco","decimals":8}]
     pairs=[]
@@ -44,7 +42,7 @@ def catalog():
     return assets,pairs
 @app.after_request
 def cors(response):
-    u=urlsplit(load_config()["frontendBase"])
+    u=urlsplit(FRONTEND_ORIGIN)
     origin=f"{u.scheme}://{u.netloc}"
     if request.path.startswith("/v1/") and request.headers.get("Origin")==origin:
         response.headers["Access-Control-Allow-Origin"]=origin
@@ -53,13 +51,9 @@ def cors(response):
         response.headers["Access-Control-Allow-Headers"]="Content-Type, Authorization, Idempotency-Key"
     return response
 
-@app.get("/config.js")
-def config_js(): return send_from_directory(ROOT,"config.js")
 @app.get("/")
-@app.get("/index.html")
-def index(): return send_from_directory(ROOT,"index.html")
-@app.get("/css/<path:name>")
-def css(name): return send_from_directory(ROOT/"css",name)
+def index(): return jsonify(service="exchange", status="ok")
+
 @app.get("/v1/assets")
 def assets(): return jsonify(assets=catalog()[0])
 @app.get("/v1/pairs")
