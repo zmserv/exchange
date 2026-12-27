@@ -1,86 +1,36 @@
-<!--
-*** Official DUCO Exchange README
-*** by revoxhere, 2021
--->
+# ZMServ Exchange
 
-<a href="https://exchange.duinocoin.com">
-  <img src="https://github.com/revoxhere/duco-exchange/blob/master/images/logo.png?raw=true" width="215px" align="right"/>
-</a>
+Coin-agnostic exchange prototype with a static frontend and a Flask backend.
 
+Public site: [https://zmserv.github.io/exchange/](https://zmserv.github.io/exchange/)
 
-<a href="https://duinocoin.com">
-  <img src="https://github.com/revoxhere/duino-coin/blob/master/Resources/ducobanner.png?raw=true" width="430px"/>
-</a>
+## Features
 
-## DUCO Exchange source
+- Asset and pair catalog generated from the rates API.
+- Quotes, demo orders and token-protected order status.
+- Flask admin interface at `/admin`.
+- SQLite order storage.
 
-This repository contains the code for the **fully static** DUCO Exchange located at [https://exchange.duinocoin.com](https://exchange.duinocoin.com).
+**Demo only:** no real transfers are executed.
+
+## API
+
+The frontend uses the public base URL above. Endpoints:
+
+- `GET /v1/assets`
+- `GET /v1/pairs`
+- `POST /v1/quotes`
+- `POST /v1/orders` (with `Idempotency-Key`)
+- `GET /v1/orders/<order_id>` (bearer status token)
+
+Rates are read from `api/v1/rates`. Listed assets with positive buy or sell rates generate the corresponding DUCO pairs.
+
+## Backend setup
+
+Install dependencies with `pip install -r requirements.txt`. Run the Flask application from `backend/server.py` using a WSGI server or follow the PythonAnywhere instructions in [backend/README.md](backend/README.md). Set `EXCHANGE_ADMIN_PASSWORD` before using the admin interface.
+
+If hosting the API separately, change `API` in `index.html` to the backend URL and configure cross-origin access as needed. GitHub Pages serves static files only; it cannot run Flask.
 
 ## License
 
-The DUCO Exchange is distributed under the MIT License. See the `LICENSE` file for more information.
-
-## API Endpoints
-
-- Exchange rates (per 1 DUCO)
-  - URL: `https://exchange.duinocoin.com/api/v1/rates`
-  - Example GET success response:
-    ```json
-    {
-      "result": {
-        "xno": {
-          "name": "Nano",
-          "listed": true,
-          "buy": 0.00005,
-          "sell": 0.00002,
-          "min_sell": 500,
-          "liquidity": "LOW",
-          "quickexchange": false,
-          "coingecko_id": "nano",
-          "address": { "validator": "NANO" },
-          "notice": ""
-        },
-        "rvn": {
-          "name": "Ravencoin",
-          "listed": true,
-          "buy": 0.024,
-          "sell": 0,
-          "liquidity": "NO",
-          "quickexchange": false,
-          "coingecko_id": "ravencoin",
-          "address": { "prefix": "R", "length": 34 },
-          "notice": ""
-        }
-      },
-      "success": true
-    }
-    ```
-  - This file also drives the exchange page: each entry is a `<coin>/DUCO` pair, keyed by its
-    lowercase ticker (letters and digits only), listed in the dropdown in file order.
-    - `buy` / `sell`: price of 1 DUCO in the coin. `sell` of `0` makes the pair buy-only.
-    - `min_sell`: fewest DUCO a user can sell for the coin (covers the payout's network fee);
-      `0` or missing means no minimum.
-    - `liquidity`: shown to the user (`NO`, `LOW`, `MEDIUM`, `HIGH`).
-    - `name`: name shown in the dropdown.
-    - `listed`: `false` keeps the rates but hides the pair from the page.
-    - `coingecko_id`: CoinGecko id for the USD estimate, or `null` to show none.
-    - `address`: wallet address check, either `{ "validator": "<currency>" }` for
-      `wallet-address-validator`, or `{ "prefix": "...", "length": n }` (either part optional).
-      `null` accepts any non-empty address.
-    - `notice`: plain text shown under the dropdown when the pair is selected, or `""`.
-  - Adding a pair: add its entry here and its icon as `images/<coin>.png`
-    (`images/question_mark.png` is shown until then). The master server's
-    `exchange_request` endpoint must also accept the coin.
-- Exchange request
-  - URL: `https://server.duinocoin.com/exchange_request/?username=<username>&password=<password>&email=<email>&type=<ex_type>&amount=<amount>&coin=<coin>&address=<address>`
-  - Example GET success response:
-    ```json
-    {
-      "result": "Your exchange request has been successfully submited",
-      "success": true
-    }
-    ```
-    
-<hr>
-
-Website Link: [https://wallet.duinocoin.com](https://wallet.duinocoin.com)
+See [LICENSE](LICENSE).
