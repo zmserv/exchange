@@ -11,8 +11,6 @@ Public site: [https://zmserv.github.io/exchange/](https://zmserv.github.io/excha
 - Flask admin interface at `/admin`.
 - SQLite order storage.
 
-**Demo only:** no real transfers are executed.
-
 ## API
 
 The frontend uses the public base URL above. Endpoints:
