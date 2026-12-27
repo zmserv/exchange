@@ -7,7 +7,6 @@
 <body><main class="shell">
 <div class="brand"><div class="logo">Z</div><div><b>ZMServ Exchange</b><small>Digital assets · transparent EUR pricing</small></div></div>
 <section class="intro"><div class="eyebrow">Simple. Direct. Transparent.</div><h1>Exchange your coins.</h1><p>Choose any supported coin pair and see its value in EUR before requesting a quote.</p></section>
-<div class="demo-banner"><b>Demo mode:</b> Orders are simulated for workflow testing. Do not send real cryptocurrency. This site does not process deposits or payouts.</div><section class="card"><form id="exchange">
 <div class="pairline"><div class="field"><label for="source">You send</label><select id="source" required></select></div><button class="swap" type="button" id="swap" title="Swap currencies">⇄</button><div class="field"><label for="target">You receive</label><select id="target" required></select></div></div>
 <div class="field"><label for="amount">Amount to exchange</label><input id="amount" type="number" step="any" min="0" placeholder="0.00" required></div>
 <p class="limits" id="limits">Loading available coins…</p>
@@ -19,7 +18,7 @@
 <button class="button" id="quote" type="button">Get exchange quote</button><button class="button" id="submit" disabled style="margin-top:10px">Create exchange order</button>
 </form><div id="result" role="status" aria-live="polite"></div><div id="refreshBox" class="status" hidden><button class="button" id="refresh">Refresh order status</button></div></section>
 <section class="card" style="margin-top:16px">
-<h2 style="font:600 20px Space Grotesk;margin:0 0 8px">Track open demo orders</h2>
+<h2 style="font:600 20px Space Grotesk;margin:0 0 8px">Track open orders</h2>
 <p class="subtle" style="text-align:left;margin:0 0 16px">Select the coin associated with your wallet. Sender wallets match the sending coin; destination wallets match the receiving coin.</p>
 <div class="field"><label for="trackCoin">Coin</label><select id="trackCoin"><option value="">Loading coins…</option></select></div>
 <div class="field"><label for="trackAddress">Wallet address</label><input id="trackAddress" maxlength="256" placeholder="Enter sender or destination wallet address"></div>
