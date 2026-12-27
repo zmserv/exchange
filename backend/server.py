@@ -142,4 +142,52 @@ def admin():
     return render_template_string("""<!doctype html><meta charset=utf-8><title>Exchange admin</title><h1>Manual exchange desk</h1><p>Manual order management. Verify deposits and payouts independently.</p><h2>Rates and fees</h2><form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=action value=settings><select name=key>{% for k in keys %}<option value="{{k}}">{{k}} ({{settings.get(k,"default")}})</option>{% endfor %}</select><input name=value required placeholder="Rate or fee %"><button>Save</button></form><h2>Orders</h2>
     {% for r in rows %}<hr><h3>{{r.id}}</h3><p>{{r.pair}}: {{r.amount}} → {{r.target}} | {{r.status}}</p><p>{{r.address}} {{r.memo}} {{r.email}}</p>
     {% if states[r.status] %}<form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=id value="{{r.id}}"><select name=status>{% for s in states[r.status] %}<option>{{s}}</option>{% endfor %}</select><input name=txid placeholder="Transaction reference"><button>Update</button></form>{% endif %}{% endfor %}""",rows=rows,states=STATES,token=csrf(),keys=keys,settings=settings)
+
+@app.route("/trade",methods=["GET","POST"])
+def trade():
+    assets,pairs=catalog()
+    pairs=[p for p in pairs if p["enabled"]]
+    quote=None
+    order=None
+    error=None
+    if request.method=="POST":
+        try:
+            action=request.form.get("action")
+            if action=="quote":
+                p=next(p for p in pairs if p["id"]==request.form["pair"])
+                a=Decimal(request.form["amount"])
+                if not a.is_finite() or a.as_tuple().exponent < -8 or not Decimal(p["min"])<=a<=Decimal(p["max"]): raise ValueError()
+                target=(a*Decimal(p["rate"])).quantize(Decimal("0.00000001"),rounding=ROUND_DOWN)
+                if target<=0: raise ValueError()
+                quote=dict(id=uid(),pair=p["id"],amount=str(a),target=str(target),rate=p["rate"],expires=now()+300)
+                with db() as c: c.execute("INSERT INTO quotes VALUES (:id,:pair,:amount,:target,:rate,:expires)",quote)
+            elif action=="order":
+                address=request.form.get("address","").strip()
+                memo=request.form.get("memo","").strip()
+                if not 1<=len(address)<=256 or len(memo)>256: raise ValueError()
+                with db() as c:
+                    c.execute("BEGIN IMMEDIATE")
+                    q=c.execute("SELECT * FROM quotes WHERE id=?",(request.form["quote"],)).fetchone()
+                    if not q or q["expires"]<=now(): raise ValueError()
+                    old=c.execute("SELECT * FROM orders WHERE quote_id=?",(q["id"],)).fetchone()
+                    if old:
+                        if old["address"]!=address or old["memo"]!=memo: raise ValueError()
+                        order=dict(old)
+                    else:
+                        order=dict(id=uid(),token=uid())
+                        c.execute("INSERT INTO orders(id,quote_id,token,idem,address,memo,email,status,created) VALUES(?,?,?,?,?,?,?,?,?)",(order["id"],q["id"],order["token"],q["id"],address,memo,"","awaiting_deposit",now()))
+            else: raise ValueError()
+        except (ValueError,KeyError,StopIteration,DecimalException):
+            error="Invalid or expired request. Please request a new quote."
+    return render_template_string("""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ZMServ Exchange</title>
+    <style>body{font:16px system-ui;max-width:38rem;margin:3rem auto;padding:1rem}input,select,button{font:inherit;padding:.6rem;margin:.4rem 0;max-width:100%}label{display:block}code{overflow-wrap:anywhere}</style>
+    <h1>ZMServ Exchange</h1><p>Manual exchange. Do not send funds until the operator confirms deposit instructions.</p>
+    {% if error %}<p>{{error}}</p>{% endif %}
+    {% if order %}<h2>Order created</h2><p>ID: <code>{{order.id}}</code></p><p>Status token: <code>{{order.token}}</code></p><p>Save these details privately. Await operator confirmation.</p>
+    {% elif quote %}<h2>Confirm quote</h2><p>{{quote.amount}} → {{quote.target}} ({{quote.pair}})</p>
+    <form method=post><input type=hidden name=action value=order><input type=hidden name=quote value="{{quote.id}}">
+    <label>Destination address <input name=address required maxlength=256></label><label>Memo (optional) <input name=memo maxlength=256></label><button>Create order</button></form>
+    {% else %}<form method=post><input type=hidden name=action value=quote><label>Pair <select name=pair>{% for p in pairs %}<option value="{{p.id}}">{{p.source|upper}} → {{p.target|upper}} (rate {{p.rate}}; min {{p.min}})</option>{% endfor %}</select></label>
+    <label>Source amount <input name=amount required></label><button>Get quote</button></form>{% endif %}<p><a href="/trade">New exchange</a></p>""",pairs=pairs,quote=quote,order=order,error=error)
+
 if __name__=="__main__": app.run(host="127.0.0.1",port=8080)
