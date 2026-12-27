@@ -15,7 +15,7 @@
 </form><p id="result" role="status"></p><button class="button" id="refresh" hidden>Refresh order status</button></div>
 <p>Prototype only. No real transfers are executed.</p></main>
 <script>
-const API = ""; // Same origin by default; set to your backend base URL if hosted separately.
+const API = "https://zmserv.github.io/exchange"; // Exchange API base URL.
 const $ = id => document.getElementById(id);
 let pairs=[], assets={}, quote=null, order=null, idem=null, revision=0;
 async function api(path, options={}) {
