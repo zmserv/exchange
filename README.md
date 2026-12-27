@@ -1,6 +1,4 @@
-# ZMServ Exchange (demo workflow)
-
-> **Demo-only build:** this project records simulated exchange orders for software/workflow testing. It does not process real deposits or payouts. Do not send real funds to addresses displayed or entered in this demo.
+# ZMServ Exchange
 
 Frontend: https://zmserv.github.io/exchange/
 
