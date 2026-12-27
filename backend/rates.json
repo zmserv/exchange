@@ -1,0 +1,229 @@
+{
+    "result": {
+        "bch": {
+            "name": "Bitcoin Cash",
+            "listed": true,
+            "buy": 0.0000005,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "bitcoin-cash",
+            "address": {
+                "validator": "BCH"
+            },
+            "notice": ""
+        },
+        "btc": {
+            "name": "Bitcoin",
+            "listed": true,
+            "buy": 0.000000005,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "bitcoin",
+            "address": {
+                "validator": "BTC"
+            },
+            "notice": ""
+        },
+        "trx": {
+            "name": "Tron",
+            "listed": true,
+            "buy": 0.00008,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "tron",
+            "address": {
+                "validator": "TRX"
+            },
+            "notice": "Temporarily disabled due to very low liquidity. Check regularly for its availability."
+        },
+        "xno": {
+            "name": "Nano",
+            "listed": true,
+            "buy": 0.00005,
+            "sell": 0.00002,
+            "min_sell": 200,
+            "liquidity": "LOW",
+            "quickexchange": false,
+            "coingecko_id": "nano",
+            "address": {
+                "validator": "NANO"
+            },
+            "notice": ""
+        },
+        "rvn": {
+            "name": "Ravencoin",
+            "listed": true,
+            "buy": 0.014,
+            "sell": 0.000014,
+            "min_sell": 2000,
+            "liquidity": "LOW",
+            "quickexchange": false,
+            "coingecko_id": "ravencoin",
+            "address": {
+                "prefix": "R",
+                "length": 34
+            },
+            "notice": ""
+        },
+        "dgb": {
+            "name": "Digibyte",
+            "listed": true,
+            "buy": 0.07,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "digibyte",
+            "address": {
+                "validator": "DGB"
+            },
+            "notice": ""
+        },
+        "xrp": {
+            "name": "Ripple",
+            "listed": true,
+            "buy": 0.0008,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "ripple",
+            "address": {
+                "validator": "XRP"
+            },
+            "notice": ""
+        },
+        "eth": {
+            "name": "Ethereum",
+            "listed": true,
+            "buy": 0.00000015,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "ethereum",
+            "address": {
+                "validator": "ETH"
+            },
+            "notice": ""
+        },
+        "ltc": {
+            "name": "Litecoin",
+            "listed": true,
+            "buy": 0.000006,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "litecoin",
+            "address": {
+                "validator": "LTC"
+            },
+            "notice": ""
+        },
+        "shib": {
+            "name": "Shiba inu",
+            "listed": true,
+            "buy": 20,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "shiba-inu",
+            "address": {
+                "prefix": "0x",
+                "length": 42
+            },
+            "notice": ""
+        },
+        "xmr": {
+            "name": "Monero",
+            "listed": true,
+            "buy": 0.000003,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "monero",
+            "address": {
+                "validator": "XMR"
+            },
+            "notice": ""
+        },
+        "doge": {
+            "name": "Dogecoin",
+            "listed": true,
+            "buy": 0.0015,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": "dogecoin",
+            "address": {
+                "validator": "DOGE"
+            },
+            "notice": ""
+        },
+        "lke": {
+            "name": "Likecoin",
+            "listed": false,
+            "buy": 4,
+            "sell": 3,
+            "min_sell": 0,
+            "liquidity": "HIGH",
+            "quickexchange": true,
+            "coingecko_id": null,
+            "address": {
+                "prefix": "Like",
+                "length": 43
+            },
+            "notice": "IMPORTANT: the Likecoin we support is likecoin.pro, not the other one. Double check which one you're using to avoid confusion."
+        },
+        "xmg": {
+            "name": "Coin Magi",
+            "listed": true,
+            "buy": 1.2,
+            "sell": 0.8,
+            "min_sell": 200,
+            "liquidity": "HIGH",
+            "quickexchange": false,
+            "coingecko_id": null,
+            "address": {
+                "prefix": "9",
+                "length": 34
+            },
+            "notice": ""
+        },
+        "fjc": {
+            "name": "Fujicoin",
+            "listed": false,
+            "buy": 0,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": null,
+            "address": null,
+            "notice": ""
+        },
+        "nim": {
+            "name": "Nimiq",
+            "listed": false,
+            "buy": 0,
+            "sell": 0,
+            "min_sell": 0,
+            "liquidity": "NO",
+            "quickexchange": false,
+            "coingecko_id": null,
+            "address": null,
+            "notice": ""
+        }
+    },
+    "success": true
+}
