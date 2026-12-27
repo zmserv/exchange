@@ -16,6 +16,7 @@ def db():
     return c
 with db() as c:
     c.executescript("""
+    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY, pair TEXT, amount TEXT, target TEXT, rate TEXT, expires INTEGER);
     CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, quote_id TEXT UNIQUE, token TEXT, idem TEXT UNIQUE, address TEXT, memo TEXT, email TEXT, status TEXT, created INTEGER, txid TEXT DEFAULT '');
     """)
@@ -27,13 +28,15 @@ def catalog():
         rates=json.load(f, parse_float=Decimal)["result"]
     assets=[{"id":"duco","name":"Duino-Coin","network":"duco","decimals":8}]
     pairs=[]
+    with db() as c: overrides=dict(c.execute("SELECT key,value FROM settings").fetchall())
+    fee=Decimal(overrides.get("fee","0"))
     for coin, v in rates.items():
         if not re.fullmatch("[a-z0-9]+",coin) or not v.get("listed") or coin=="duco": continue
         assets.append({"id":coin,"name":v.get("name",coin.upper()),"network":coin,"decimals":8})
         for direction, source, target in [("buy","duco",coin),("sell",coin,"duco")]:
-            rate=Decimal(str(v.get(direction,0)))
+            rate=Decimal(overrides.get(coin+"."+direction,str(v.get(direction,0)))) * (1-fee/100)
             if not rate.is_finite() or rate<=0: continue
-            minimum=Decimal(str(v.get("min_sell",0))) if direction=="sell" else Decimal(0)
+            minimum=Decimal(str(v.get("min_sell",0)))/rate if direction=="sell" else Decimal(0)
             pairs.append({"id":source+"-"+target,"source":source,"target":target,"rate":str(rate),"min":str(minimum or Decimal("0.00000001")),"max":"1000000000","enabled":True,"notice":v.get("notice",""),"liquidity":v.get("liquidity","")})
     return assets,pairs
 @app.get("/")
@@ -104,6 +107,15 @@ def csrf():
 def admin():
     if request.method=="POST":
         if not hmac.compare_digest(request.form.get("csrf",""),csrf()): abort(403)
+        if request.form.get("action")=="settings":
+            key=request.form.get("key","")
+            allowed={"fee"} | {p["target"]+".buy" for p in catalog()[1] if p["source"]=="duco"} | {p["source"]+".sell" for p in catalog()[1] if p["target"]=="duco"}
+            try:
+                value=Decimal(request.form["value"])
+                if key not in allowed or not value.is_finite() or value<0 or (key=="fee" and value>=100): abort(400)
+            except (KeyError,DecimalException): abort(400)
+            with db() as c: c.execute("INSERT OR REPLACE INTO settings VALUES (?,?)",(key,str(value)))
+            return redirect("/admin",code=303)
         with db() as c:
             c.execute("BEGIN IMMEDIATE")
             r=c.execute("SELECT * FROM orders WHERE id=?",(request.form.get("id"),)).fetchone()
@@ -113,7 +125,9 @@ def admin():
         return redirect("/admin",code=303)
     with db() as c:
         rows=c.execute("SELECT o.*,q.pair,q.amount,q.target FROM orders o JOIN quotes q ON q.id=o.quote_id ORDER BY o.created DESC").fetchall()
-    return render_template_string("""<!doctype html><meta charset=utf-8><title>Exchange admin</title><h1>Manual exchange desk</h1><p>Manual order management. Verify deposits and payouts independently.</p>
+    with db() as c: settings=dict(c.execute("SELECT key,value FROM settings").fetchall())
+    keys=["fee"]+sorted({(p["target"]+".buy" if p["source"]=="duco" else p["source"]+".sell") for p in catalog()[1]})
+    return render_template_string("""<!doctype html><meta charset=utf-8><title>Exchange admin</title><h1>Manual exchange desk</h1><p>Manual order management. Verify deposits and payouts independently.</p><h2>Rates and fees</h2><form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=action value=settings><select name=key>{% for k in keys %}<option value="{{k}}">{{k}} ({{settings.get(k,"default")}})</option>{% endfor %}</select><input name=value required placeholder="Rate or fee %"><button>Save</button></form><h2>Orders</h2>
     {% for r in rows %}<hr><h3>{{r.id}}</h3><p>{{r.pair}}: {{r.amount}} → {{r.target}} | {{r.status}}</p><p>{{r.address}} {{r.memo}} {{r.email}}</p>
-    {% if states[r.status] %}<form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=id value="{{r.id}}"><select name=status>{% for s in states[r.status] %}<option>{{s}}</option>{% endfor %}</select><input name=txid placeholder="Transaction reference"><button>Update</button></form>{% endif %}{% endfor %}""",rows=rows,states=STATES,token=csrf())
+    {% if states[r.status] %}<form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=id value="{{r.id}}"><select name=status>{% for s in states[r.status] %}<option>{{s}}</option>{% endfor %}</select><input name=txid placeholder="Transaction reference"><button>Update</button></form>{% endif %}{% endfor %}""",rows=rows,states=STATES,token=csrf(),keys=keys,settings=settings)
 if __name__=="__main__": app.run(host="127.0.0.1",port=8080)
