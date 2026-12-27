@@ -8,7 +8,7 @@ Flask API and manual order desk with rates from `api/v1/rates`. Listed assets wi
 
 Install `requirements.txt` and deploy `backend.server:app` as a WSGI application (see [backend setup](backend/README.md)). Set `EXCHANGE_ADMIN_PASSWORD` and a persistent writable `EXCHANGE_DB` path. Use HTTPS.
 
-The frontend uses same-origin API routes by default. For GitHub Pages, set `window.EXCHANGE_API_BASE` to the deployed Flask origin before the frontend script, and configure CORS for that origin on the backend. GitHub Pages cannot serve Flask endpoints. The Pages URL is not the API host.
+Edit root `config.js`: `frontendBase` is the public Pages URL (used for CORS), `apiBase` is the Flask public URL (leave blank until deployed), and `ratesPath` is the repository-relative rates JSON file. Deploy the same config and rates file to PythonAnywhere and reload the Flask app after changes. GitHub Pages cannot serve Flask endpoints. Keep passwords in environment variables, never in config.js.
 
 ## API
 
