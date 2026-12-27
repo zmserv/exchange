@@ -1,34 +1,25 @@
 # ZMServ Exchange
 
-Coin-agnostic exchange prototype with a static frontend and a Flask backend.
+Frontend: https://zmserv.github.io/exchange/
 
-Public site: [https://zmserv.github.io/exchange/](https://zmserv.github.io/exchange/)
+Flask API and manual order desk with rates from `api/v1/rates`. Listed assets with positive buy/sell rates generate DUCO pairs. Orders and quotes are stored in SQLite.
 
-## Features
+## Deployment
 
-- Asset and pair catalog generated from the rates API.
-- Quotes, demo orders and token-protected order status.
-- Flask admin interface at `/admin`.
-- SQLite order storage.
+Install `requirements.txt` and deploy `backend.server:app` as a WSGI application (see [backend setup](backend/README.md)). Set `EXCHANGE_ADMIN_PASSWORD` and a persistent writable `EXCHANGE_DB` path. Use HTTPS.
+
+The frontend uses same-origin API routes by default. For GitHub Pages, set `window.EXCHANGE_API_BASE` to the deployed Flask origin before the frontend script, and configure CORS for that origin on the backend. GitHub Pages cannot serve Flask endpoints. The Pages URL is not the API host.
 
 ## API
 
-The frontend uses the public base URL above. Endpoints:
+- GET `/v1/assets`, `/v1/pairs`
+- POST `/v1/quotes` with pair_id and amount
+- POST `/v1/orders` with quote_id, destination_address, optional destination_memo and contact_email; supply Idempotency-Key
+- GET `/v1/orders/<id>` with bearer status token
+- `/admin`: authenticated manual order desk
 
-- `GET /v1/assets`
-- `GET /v1/pairs`
-- `POST /v1/quotes`
-- `POST /v1/orders` (with `Idempotency-Key`)
-- `GET /v1/orders/<order_id>` (bearer status token)
+## Operations
 
-Rates are read from `api/v1/rates`. Listed assets with positive buy or sell rates generate the corresponding DUCO pairs.
-
-## Backend setup
-
-Install dependencies with `pip install -r requirements.txt`. Run the Flask application from `backend/server.py` using a WSGI server or follow the PythonAnywhere instructions in [backend/README.md](backend/README.md). Set `EXCHANGE_ADMIN_PASSWORD` before using the admin interface.
-
-If hosting the API separately, change `API` in `index.html` to the backend URL and configure cross-origin access as needed. GitHub Pages serves static files only; it cannot run Flask.
-
-## License
+The backend records orders and supports manual status changes. It does not automatically verify deposits, validate all wallet addresses, or send payouts. Establish verified deposit instructions, network-specific validation, reconciliation and secure payout procedures before accepting funds. Never send funds based on an unverified order.
 
 See [LICENSE](LICENSE).
