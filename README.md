@@ -1,25 +1,15 @@
 # ZMServ Exchange
 
-Frontend: https://zmserv.github.io/exchange/
+One Flask exchange application serves the trade desk at `/` or `/trade`, and the admin desk at `/admin`. Forms are processed on the server; the browser does not call an API. GitHub Pages is only a static landing page, not another exchange.
 
-Flask API and manual order desk with rates from `api/v1/rates`. Listed assets with positive buy/sell rates generate DUCO pairs. Orders and quotes are stored in SQLite.
+## Deploy
+Install `requirements.txt` and configure PythonAnywhere WSGI to import `backend.server:app` from the repository root. Set `EXCHANGE_DB` to a persistent writable SQLite path outside public web directories. Use HTTPS. Publish the Flask URL as the exchange URL; update the static landing page with that URL after deployment.
 
-## Deployment
+Admin credentials are generated once as an 8-character username and 8-character password in `.exchange-admin.json` beside the database (or at `EXCHANGE_CREDENTIALS`). Read that private file on the server to log in. Keep it outside public directories and out of Git. Alternatively set `EXCHANGE_ADMIN_USERNAME` and `EXCHANGE_ADMIN_PASSWORD` in the WSGI environment. The admin desk supports rate overrides, a percentage fee and manual order status updates.
 
-Install `requirements.txt` and deploy `backend.server:app` as a WSGI application (see [backend setup](backend/README.md)). Set `EXCHANGE_ADMIN_PASSWORD` and a persistent writable `EXCHANGE_DB` path. Use HTTPS.
+Rates start from `api/v1/rates`. Existing JSON API endpoints remain available for integrations, but the web exchange uses server-side forms. Rates and fee overrides persist in SQLite. Quotes expire after five minutes.
 
-The frontend uses same-origin API routes by default. For GitHub Pages, set `window.EXCHANGE_API_BASE` to the deployed Flask origin before the frontend script, and configure CORS for that origin on the backend. GitHub Pages cannot serve Flask endpoints. The Pages URL is not the API host.
-
-## API
-
-- GET `/v1/assets`, `/v1/pairs`
-- POST `/v1/quotes` with pair_id and amount
-- POST `/v1/orders` with quote_id, destination_address, optional destination_memo and contact_email; supply Idempotency-Key
-- GET `/v1/orders/<id>` with bearer status token
-- `/admin`: authenticated manual order desk
-
-## Operations
-
-The backend records orders and supports manual status changes. It does not automatically verify deposits, validate all wallet addresses, or send payouts. Establish verified deposit instructions, network-specific validation, reconciliation and secure payout procedures before accepting funds. Never send funds based on an unverified order.
+## Manual operations
+Orders are requests, not automatic transfers. Verify deposits, destination addresses, network requirements, liquidity and payouts independently. Do not accept funds until deposit instructions and operational procedures are ready. The static landing page is not a second exchange.
 
 See [LICENSE](LICENSE).
