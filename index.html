@@ -1,48 +1,44 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZMServ Exchange</title>
-<link rel="stylesheet" href="css/mystyles.css">
-<style>body{background:#161b28;color:#fff;min-height:100vh;padding:2rem 1rem}main{max-width:520px;margin:auto} .box{color:#222} label{display:block;margin:1rem 0 .4rem} #result{white-space:pre-wrap;overflow-wrap:anywhere}button{margin-top:1rem} .muted{color:#666}</style></head>
-<body><main><h1 class="title has-text-white">ZMServ Exchange</h1><p class="mb-4">Coin exchange</p>
-<div class="box"><form id="exchange">
-<label for="pair">Exchange pair</label><div class="select"><select id="pair" required></select></div>
-<label for="amount">Source amount</label><input class="input" id="amount" type="number" step="any" required>
-<p id="limits" class="muted"></p><button class="button" type="button" id="quote">Get quote</button>
-<p id="preview"></p>
-<label for="address">Destination address</label><input class="input" id="address" required maxlength="256">
-<label for="memo">Destination memo (optional)</label><input class="input" id="memo" maxlength="256">
-<label for="email">Contact email (optional)</label><input class="input" id="email" type="email" maxlength="254">
-<button class="button is-success" id="submit" disabled>Place order</button>
-</form><p id="result" role="status"></p><button class="button" id="refresh" hidden>Refresh order status</button></div>
-<p>Consider donating to ZMServ and this may just get better</p></main>
-<script src="config.js"></script>
-<script>
-const API = (window.EXCHANGE_CONFIG.apiBase || (location.hostname.endsWith('github.io') ? '' : location.origin)).replace(/\/$/, '');
-const $ = id => document.getElementById(id);
-let pairs=[], assets={}, quote=null, order=null, idem=null, revision=0;
-async function api(path, options={}) {
- if(!API) throw Error('Set apiBase in config.js to your Flask URL.'); const res=await fetch(API+path,options); const body=await res.text(); let data; try { data=JSON.parse(body); } catch { throw Error('API did not return JSON ('+res.status+'). Check the Flask backend URL and deployment.'); }
- if(!res.ok) throw Error(data.error?.code || 'Request failed'); return data;
-}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1020"><title>ZMServ Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0f1d;--panel:#121b2d;--line:#293750;--muted:#91a0ba;--text:#edf2ff;--accent:#8a7cff;--mint:#61e0b2}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#34306c 0,transparent 52%),var(--bg);color:var(--text);font:15px 'DM Sans',sans-serif}.shell{width:min(100% - 32px,620px);margin:0 auto;padding:52px 0 32px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:34px}.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#9b8cff,#5d58d9);font:700 19px 'Space Grotesk';box-shadow:0 8px 28px #7770ff55}.brand b{font:700 18px 'Space Grotesk';letter-spacing:.01em}.brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.intro{margin-bottom:22px}.eyebrow{color:#a99fff;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.intro h1{font:700 clamp(30px,7vw,42px) 'Space Grotesk';letter-spacing:-.04em;margin:8px 0}.intro p{color:var(--muted);margin:0}.card{padding:24px;background:linear-gradient(145deg,#172238,#101827);border:1px solid #2a3854;border-radius:22px;box-shadow:0 24px 70px #0005}.field{margin-bottom:18px}.field label{display:block;color:#aab8d0;font-size:13px;font-weight:600;margin-bottom:8px}.field input,.field select{width:100%;height:50px;border:1px solid #344563;border-radius:12px;background:#0b1425;color:var(--text);padding:0 14px;font:inherit;outline:none}.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px #8a7cff25}.pairline{display:flex;align-items:center;gap:10px}.pairline .field{flex:1;min-width:0}.swap{width:42px;height:42px;margin-top:10px;border:1px solid #394867;border-radius:13px;background:#202c45;color:#d8d2ff;font-size:20px;cursor:pointer}.estimate{margin:5px 0 18px;padding:16px;border:1px solid #34405c;border-radius:14px;background:#0d1729}.estimate small{display:block;color:var(--muted);font-size:12px}.estimate strong{display:block;margin-top:4px;font:600 25px 'Space Grotesk';overflow-wrap:anywhere}.estimate .eur{color:var(--mint);font-size:13px;margin-top:7px}.limits{font-size:12px;color:var(--muted);margin:-8px 0 17px;line-height:1.5}.button{width:100%;height:50px;border:0;border-radius:13px;background:linear-gradient(100deg,#8c7cff,#6b69e8);color:white;font:700 15px 'DM Sans';cursor:pointer;box-shadow:0 10px 28px #766dff35;transition:transform .15s,filter .15s}.button:hover{filter:brightness(1.1);transform:translateY(-1px)}.button:disabled{opacity:.45;cursor:not-allowed;transform:none}.subtle{font-size:12px;color:var(--muted);text-align:center;margin:15px 0 0;line-height:1.6}#result{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:16px;line-height:1.6;color:#dce5fa}.status{border:1px solid #354766;background:#0d1729;border-radius:13px;padding:14px;margin-top:14px}.status button{margin-top:10px}.rate-note{display:flex;gap:8px;align-items:center;color:#aebbd2;font-size:12px;margin:16px 2px 0}.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}footer{text-align:center;color:#65738d;font-size:12px;padding:24px 0}a{color:#aaa0ff}@media(max-width:480px){.shell{padding-top:30px}.card{padding:18px}.pairline{gap:7px}.swap{width:36px;height:40px}}
+</style></head>
+<body><main class="shell">
+<div class="brand"><div class="logo">Z</div><div><b>ZMServ Exchange</b><small>Digital assets · transparent EUR pricing</small></div></div>
+<section class="intro"><div class="eyebrow">Simple. Direct. Transparent.</div><h1>Exchange your coins.</h1><p>Choose any supported coin pair and see its value in EUR before requesting a quote.</p></section>
+<section class="card"><form id="exchange">
+<div class="pairline"><div class="field"><label for="source">You send</label><select id="source" required></select></div><button class="swap" type="button" id="swap" title="Swap currencies">⇄</button><div class="field"><label for="target">You receive</label><select id="target" required></select></div></div>
+<div class="field"><label for="amount">Amount to exchange</label><input id="amount" type="number" step="any" min="0" placeholder="0.00" required></div>
+<p class="limits" id="limits">Loading available coins…</p>
+<div class="estimate"><small>Estimated amount received</small><strong id="preview">—</strong><div class="eur" id="eurPreview">Enter an amount to see the estimate</div></div>
+<div class="field"><label for="address">Your destination address</label><input id="address" required maxlength="256" placeholder="Wallet address for the coin you receive"></div>
+<div class="field"><label for="memo">Destination memo <span style="color:#7887a1">(optional)</span></label><input id="memo" maxlength="256" placeholder="Only if your wallet requires one"></div>
+<div class="field"><label for="email">Contact email <span style="color:#7887a1">(optional)</span></label><input id="email" type="email" maxlength="254" placeholder="you@example.com"></div>
+<button class="button" id="quote" type="button">Get exchange quote</button><button class="button" id="submit" disabled style="margin-top:10px">Create exchange order</button>
+</form><div id="result" role="status" aria-live="polite"></div><div id="refreshBox" class="status" hidden><button class="button" id="refresh">Refresh order status</button></div></section>
+<div class="rate-note"><span class="dot"></span>All coin values are referenced to EUR. Final quotes are valid for 5 minutes.</div><footer>ZMServ Exchange · Only send funds after the operator confirms your order instructions.</footer>
+</main>
+<script src="config.js"></script><script>
+const API=(window.EXCHANGE_CONFIG.apiBase||(location.hostname.endsWith('github.io')?'':location.origin)).replace(/\/$/,'');
+const $=id=>document.getElementById(id);let pairs=[],assets={},quote=null,order=null,idem=null,revision=0;
+async function api(path,options={}){if(!API)throw Error('Set apiBase in config.js to your Flask URL.');const res=await fetch(API+path,options);const body=await res.text();let data;try{data=JSON.parse(body)}catch{throw Error('API did not return JSON ('+res.status+'). Check the Flask deployment.')}if(!res.ok)throw Error(data.error?.code||'Request failed');return data}
 const post=(path,data,headers={})=>api(path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
-const name=id=>assets[id]?.name || id.toUpperCase();
-const current=()=>pairs.find(p=>p.id===$('pair').value);
-function reset(){revision++;quote=null;idem=null;$('submit').disabled=true;$('preview').textContent='';}
-function pairChanged(){reset();const p=current(); if(!p)return; $('amount').min=p.min;$('amount').max=p.max;$('amount').value=p.min;$('limits').textContent='Min '+p.min+' · Max '+p.max+' · '+(p.notice||'');}
-async function load(){try{
- const [a,p]=await Promise.all([api('/v1/assets'),api('/v1/pairs')]);
- assets=Object.fromEntries(a.assets.map(x=>[x.id,x]));pairs=p.pairs.filter(x=>x.enabled);
- for(const p of pairs){const o=document.createElement('option');o.value=p.id;o.textContent=name(p.source)+' → '+name(p.target);$('pair').append(o);}
- if(!pairs.length)throw Error('No pairs available');pairChanged();
-}catch(e){$('result').textContent=e.message;}}
-$('pair').onchange=pairChanged;$('amount').oninput=reset;
-$('quote').onclick=async()=>{reset();const rev=revision;const p=current();if(!p||!$('amount').reportValidity())return;
-try{const q=await post('/v1/quotes',{pair_id:p.id,amount:$('amount').value});if(rev!==revision)return;quote=q;idem=crypto.randomUUID();$('preview').textContent=q.source_amount+' '+p.source.toUpperCase()+' → '+q.target_amount+' '+p.target.toUpperCase()+' (quote expires in 5 minutes)';$('submit').disabled=false;$('result').textContent='';}catch(e){$('result').textContent=e.message;}};
-$('exchange').onsubmit=async e=>{e.preventDefault();if(!quote||!idem)return;
-if(Date.now()/1000>=quote.expires_at){reset();$('result').textContent='Quote expired. Request another.';return;}
-$('submit').disabled=true;
-try{order=await post('/v1/orders',{quote_id:quote.quote_id,destination_address:$('address').value.trim(),destination_memo:$('memo').value,contact_email:$('email').value},{'Idempotency-Key':idem});
-$('result').textContent='Order '+order.order_id+'\nStatus: '+order.status+'\n'+order.deposit_instructions;$('refresh').hidden=false;reset();
-}catch(e){$('result').textContent=e.message;$('submit').disabled=!quote;}};
-$('refresh').onclick=async()=>{if(!order)return;try{const s=await api('/v1/orders/'+encodeURIComponent(order.order_id),{headers:{Authorization:'Bearer '+order.status_token}});$('result').textContent='Order '+s.order_id+'\nStatus: '+s.status+'\n'+(s.txid||'');}catch(e){$('result').textContent=e.message;}};
+const fmt=(n,max=8)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:max});
+const name=id=>assets[id]?.name||id.toUpperCase();
+const selectedPair=()=>pairs.find(p=>p.source===$('source').value&&p.target===$('target').value);
+function reset(){revision++;quote=null;idem=null;$('submit').disabled=true}
+function updateEstimate(){const p=selectedPair(),a=Number($('amount').value);if(!p||!Number.isFinite(a)||a<=0){$('preview').textContent='—';$('eurPreview').textContent='Enter an amount to see the estimate';return}const out=a*Number(p.rate);$('preview').textContent=fmt(out)+' '+p.target.toUpperCase();$('eurPreview').textContent='≈ €'+fmt(a*Number(p.source_eur),6)+' value · '+fmt(Number(p.rate),10)+' '+p.target.toUpperCase()+' per '+p.source.toUpperCase()}
+function refreshLimits(){const p=selectedPair();if(!p){$('limits').textContent='This pair is not currently available.';return}$('amount').min=p.min;$('amount').max=p.max;$('limits').textContent='Minimum '+p.min+' '+p.source.toUpperCase()+' · Maximum '+fmt(p.max,4)+' · '+(p.notice||'EUR-based indicative pricing') ;updateEstimate()}
+function pairChanged(){reset();refreshLimits()}
+function populate(){const src=$('source').value,tgt=$('target').value;for(const id of ['source','target'])$(id).replaceChildren();for(const a of Object.values(assets)){for(const id of ['source','target']){const o=document.createElement('option');o.value=a.id;o.textContent=a.name+' ('+a.id.toUpperCase()+') · €'+fmt(a.eur_value,8);$(id).append(o)}}$('source').value=src&&assets[src]?src:Object.keys(assets)[0];$('target').value=tgt&&assets[tgt]&&tgt!==$('source').value?tgt:Object.keys(assets).find(x=>x!==$('source').value)||'';ensurePair();refreshLimits()}
+function ensurePair(){if(!selectedPair()){const p=pairs.find(x=>x.source===$('source').value);if(p)$('target').value=p.target;}}
+async function load(){try{const [a,p]=await Promise.all([api('/v1/assets'),api('/v1/pairs')]);assets=Object.fromEntries(a.assets.filter(x=>x.listed&&x.eur_value).map(x=>[x.id,x]));pairs=p.pairs.filter(x=>x.enabled);if(!pairs.length)throw Error('No exchange pairs are enabled yet. Set positive EUR values and list at least two coins in the admin dashboard.');populate();}catch(e){$('limits').textContent=e.message;$('quote').disabled=true}}
+$('source').onchange=()=>{if($('source').value===$('target').value){const next=Object.values(assets).find(a=>a.id!==$('source').value);if(next)$('target').value=next.id}pairChanged()};
+$('target').onchange=pairChanged;$('amount').oninput=()=>{reset();updateEstimate()};
+$('swap').onclick=()=>{const s=$('source').value;$('source').value=$('target').value;$('target').value=s;pairChanged()};
+$('quote').onclick=async()=>{reset();const rev=revision,p=selectedPair(),amount=$('amount').value;if(!p||!$('amount').reportValidity())return;try{const q=await post('/v1/quotes',{pair_id:p.id,amount});if(rev!==revision)return;quote=q;idem=crypto.randomUUID();$('preview').textContent=fmt(q.target_amount)+' '+p.target.toUpperCase();$('eurPreview').textContent='≈ €'+fmt(Number(q.source_amount)*Number(p.source_eur),6)+' · Quote expires in 5 minutes';$('submit').disabled=false;$('result').textContent='Quote ready. Review the destination address before creating your order.'}catch(e){$('result').textContent=e.message}};
+$('exchange').onsubmit=async e=>{e.preventDefault();if(!quote||!idem)return;if(Date.now()/1000>=quote.expires_at){reset();$('result').textContent='Quote expired. Request another.';return}$('submit').disabled=true;try{order=await post('/v1/orders',{quote_id:quote.quote_id,destination_address:$('address').value.trim(),destination_memo:$('memo').value,contact_email:$('email').value},{'Idempotency-Key':idem});$('result').textContent='Order '+order.order_id+'\nStatus: '+order.status+'\n'+order.deposit_instructions;$('refreshBox').hidden=false;reset()}catch(e){$('result').textContent=e.message;$('submit').disabled=!quote}};
+$('refresh').onclick=async()=>{if(!order)return;try{const s=await api('/v1/orders/'+encodeURIComponent(order.order_id),{headers:{Authorization:'Bearer '+order.status_token}});$('result').textContent='Order '+s.order_id+'\nStatus: '+s.status+'\n'+(s.txid||'')}catch(e){$('result').textContent=e.message}};
 load();
 </script></body></html>
