@@ -1,4 +1,4 @@
-"""Flask demo exchange API. No real transfers."""
+"""Flask exchange API and manual order desk."""
 from flask import Flask, request, jsonify, render_template_string, redirect, abort, send_from_directory
 from decimal import Decimal, DecimalException, ROUND_DOWN
 from pathlib import Path
@@ -81,7 +81,7 @@ def orders():
         return order_response(oid,token,"awaiting_deposit",201)
     except (ValueError,TypeError,KeyError,AttributeError): return err(400,"INVALID_REQUEST")
 def order_response(oid,token,status,code=200):
-    return jsonify(order_id=oid,status_token=token,status=status,deposit_instructions="Demo only; do not send funds."),code
+    return jsonify(order_id=oid,status_token=token,status=status,deposit_instructions="Await operator confirmation before sending funds."),code
 @app.get("/v1/orders/<oid>")
 def status(oid):
     with db() as c: r=c.execute("SELECT * FROM orders WHERE id=?",(oid,)).fetchone()
@@ -113,7 +113,7 @@ def admin():
         return redirect("/admin",code=303)
     with db() as c:
         rows=c.execute("SELECT o.*,q.pair,q.amount,q.target FROM orders o JOIN quotes q ON q.id=o.quote_id ORDER BY o.created DESC").fetchall()
-    return render_template_string("""<!doctype html><meta charset=utf-8><title>Exchange admin</title><h1>Manual exchange desk</h1><p>Demo only. No transfers.</p>
+    return render_template_string("""<!doctype html><meta charset=utf-8><title>Exchange admin</title><h1>Manual exchange desk</h1><p>Manual order management. Verify deposits and payouts independently.</p>
     {% for r in rows %}<hr><h3>{{r.id}}</h3><p>{{r.pair}}: {{r.amount}} → {{r.target}} | {{r.status}}</p><p>{{r.address}} {{r.memo}} {{r.email}}</p>
     {% if states[r.status] %}<form method=post><input type=hidden name=csrf value="{{token}}"><input type=hidden name=id value="{{r.id}}"><select name=status>{% for s in states[r.status] %}<option>{{s}}</option>{% endfor %}</select><input name=txid placeholder="Transaction reference"><button>Update</button></form>{% endif %}{% endfor %}""",rows=rows,states=STATES,token=csrf())
 if __name__=="__main__": app.run(host="127.0.0.1",port=8080)
