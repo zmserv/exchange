@@ -1,32 +1,16 @@
-# Manual exchange backend prototype
+# Flask exchange demo
 
-Python 3.10+; no third-party dependencies. From the repository root:
+Install dependencies with `pip install -r requirements.txt`. Run from the repository root with `python backend/server.py`. Open http://127.0.0.1:8080/ .
 
-```sh
-python3 backend/server.py
-```
+The backend reads `api/v1/rates` on each catalog request. For each listed coin, positive buy rates create DUCO-to-coin pairs and positive sell rates create coin-to-DUCO pairs. Rates are target units per source unit. min_sell applies to sell pairs. The maximum is a demo limit of 1 billion source units. Edit the JSON file to change rates.
 
-Open http://127.0.0.1:8080/admin . SQLite data is stored in backend/exchange.sqlite3. This is a local demo, not a production service. Rates are fixtures, not live prices. No wallet transfers or real deposit addresses are generated. Do not send funds or enter real personal data. The dashboard is local and has no operator login; do not expose it to the internet or a shared network.
+## Admin
+Set the environment variable `EXCHANGE_ADMIN_PASSWORD` to a strong unique password. Visit /admin and log in as admin. Without the variable, admin access is disabled. The dashboard lists orders and allows manual status updates. Use HTTPS and restrict access before deployment.
 
 ## API
+GET /v1/assets and /v1/pairs. POST /v1/quotes with JSON pair_id and amount. POST /v1/orders with quote_id, destination_address, optional destination_memo and contact_email, and an Idempotency-Key header. GET /v1/orders/<id> with Authorization: Bearer <status_token>. Quotes expire after five minutes.
 
-- GET /v1/assets: asset metadata.
-- GET /v1/pairs: directional pairs, rate, min/max source amounts and notices.
-- POST /v1/quotes: JSON {"pair_id":"duco-xmg","amount":"200"}. Returns quote_id, source_amount, target_amount, rate, fees and expires_at (Unix seconds). Quotes expire after five minutes.
-- POST /v1/orders: JSON {"quote_id":"...","destination_address":"...","destination_memo":"","contact_email":""}. Supply an Idempotency-Key header (8–128 characters). Returns order_id, status_token, status and demo deposit instructions. A quote can be used once.
-- GET /v1/orders/{id}: send Authorization: Bearer <status_token>. Returns status and transaction reference.
+## PythonAnywhere
+Configure a Flask WSGI web app pointing to `backend.server:app` with the repository root on sys.path. Set EXCHANGE_ADMIN_PASSWORD and optionally EXCHANGE_DB to a persistent writable SQLite path outside public static directories. Serve the frontend and API on the same origin. Reload after changes. Keep secrets and database files out of Git.
 
-POST bodies are JSON except the local admin form. Errors use {"error":{"code":"..."}}. Example:
-
-```sh
-curl -H 'Content-Type: application/json' -d '{"pair_id":"duco-xmg","amount":"200"}' http://127.0.0.1:8080/v1/quotes
-```
-
-The dashboard lists orders and allows manual status transitions and transaction references. It does not verify deposits or execute payouts. The existing frontend still uses the upstream API; it has not been migrated. The new API follows the proposed v1 route layout, not the old DUCO request format.
-
-## Before deployment
-- Add authenticated operator access, authorization, CSRF protection, deployment-grade HTTP serving and TLS; keep admin private.
-- Add network-specific address validation, real deposit instructions, confirmation and reconciliation procedures, and durable audit history.
-- Define rates, fees, precision, limits, liquidity, refund and expiry policies; add automated tests and independent review.
-- Configure frontend origin and API base URL only after deployment architecture is chosen. GitHub Pages cannot host this Python process.
-- Avoid committing SQLite databases or personal data.
+**Demo only:** no real deposit verification, address validation, payouts or financial custody. Do not send funds or enter real personal data. Production needs independent security review, network-specific validation, reconciliation and operational controls. No tests have been run.
