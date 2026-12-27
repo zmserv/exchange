@@ -1,7 +1,4 @@
 # Backend configuration. One key=value pair per line.
-# frontendBase is used to derive the allowed CORS origin.
 frontendBase=https://zmserv.github.io/exchange/
-# Public API base URL; leave empty when the frontend supplies it separately.
-apiBase=
-# Public rates endpoint path for deployment/reference.
-ratesPath=api/v1/rates
+apiBase=https://zmserv.pythonanywhere.com
+ratesPath=v1/pairs
