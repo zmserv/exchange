@@ -1,53 +1,41 @@
 # Standalone Flask exchange backend
 
-This directory is the complete backend deployment unit. Copy only the contents of `backend/` to your PythonAnywhere project directory. Nothing outside this directory is read or required.
+Deploy only the contents of this directory to PythonAnywhere. No files outside this directory are required.
 
-## Install and deploy
-
-```bash
+## Deploy
+\`\`\`bash
 cd /home/zmserv/exchange
 pip install -r requirements.txt
-```
-
-Set the directory containing `server.py` on `sys.path` in your PythonAnywhere WSGI file:
-
-```python
+\`\`\`
+PythonAnywhere WSGI:
+\`\`\`python
 import sys
 sys.path.insert(0, "/home/zmserv/exchange")
 from server import app as application
-```
+\`\`\`
+Reload and visit \`/setup\` once to create the administrator. The admin password is stored as a Werkzeug password hash in the private SQLite database. Use HTTPS.
 
-Reload the web app and visit `/setup`. On the first visit, create an admin username and password (minimum 12 characters). The setup route disables itself once the account is created. The password is stored as a password hash in the private SQLite database, not in source control or config.txt. Admin access uses HTTP Basic authentication; serve the site over HTTPS.
+## Pricing model
+Every asset has an \`eur_value\`: the EUR reference value of one whole coin. For a source coin A and target coin B:
+\`target amount = source amount × (A.eur_value / B.eur_value)\`.
+Any two listed coins with positive EUR values automatically get both directional pairs. DUCO is a normal asset, not a required intermediary. The backend does not fetch or verify market prices; the admin must maintain the EUR reference values. Assets without a positive EUR value are not exchangeable.
 
-## Backend files
+Manage coins and EUR values at \`/admin\`. Add coins in the Add a coin form; new coins start unlisted. Configure ticker, display name, EUR value, network, decimals, limits and optional address prefix/length metadata.
 
-- `server.py`: Flask API, first-run setup, admin panel and rate editor.
-- `rates.json`: starting rates; after setup, edit them through `/admin`.
-- `config.txt`: backend-side counterpart to the frontend config.js settings.
-- `exchange.sqlite3`: created automatically beside server.py; stores orders, quotes and admin credentials. Keep it private and persistent.
+## Files
+- \`server.py\`: Flask API, setup and admin dashboard.
+- \`rates.json\`: all coin metadata and EUR reference values.
+- \`config.txt\`: backend deployment settings.
+- \`exchange.sqlite3\`: created beside server.py; stores quotes, orders and admin credentials. Keep private and persistent.
 
-## config.txt
+## API
+- \`GET /\`: service status.
+- \`GET /v1/assets\`: coin catalogue and EUR values.
+- \`GET /v1/pairs\`: all available directed coin pairs and calculated rates.
+- \`POST /v1/quotes\`: JSON \`{"pair_id":"coin1-coin2","amount":"1.0"}\`.
+- \`POST /v1/orders\`: JSON \`quote_id\`, \`destination_address\`, optional memo/email; requires \`Idempotency-Key\`.
+- \`GET /v1/orders/<id>\`: requires \`Authorization: Bearer <status_token>\`.
+- \`GET /setup\`: one-time administrator setup.
+- \`GET /admin\`: catalogue, EUR price editor, coin creation and manual order desk.
 
-The file uses simple `key=value` lines:
-
-```
-frontendBase=https://zmserv.github.io/exchange/
-apiBase=
-ratesPath=api/v1/rates
-```
-
-`frontendBase` controls the allowed CORS origin. `apiBase` records the public API base URL for deployment reference. `ratesPath` records the rates endpoint path. The backend reads this file from its own directory only.
-
-## Rates and API
-
-The admin panel lets you update each asset's listed status, buy rate, sell rate, minimum sell amount, liquidity label and notice. Changes are saved atomically to this backend's `rates.json` and take effect on subsequent API requests. Buy rates create DUCO-to-asset pairs; sell rates create asset-to-DUCO pairs.
-
-- `GET /`: service status and whether initial setup is required.
-- `GET /v1/assets`, `GET /v1/pairs`.
-- `POST /v1/quotes` with JSON `pair_id` and `amount`.
-- `POST /v1/orders` with `quote_id`, `destination_address`, optional `destination_memo` and `contact_email`, plus an `Idempotency-Key` header.
-- `GET /v1/orders/<id>` with `Authorization: Bearer <status_token>`.
-- `GET /setup`: one-time administrator setup.
-- `GET /admin`: rate editor and manual order desk.
-
-Quotes expire after five minutes. The backend does not verify deposits or send payouts. Establish verified deposit instructions and reconciliation procedures before accepting funds.
+Quotes expire after five minutes. This backend does not verify deposits or send payouts; establish deposit instructions and reconciliation procedures before accepting funds.
