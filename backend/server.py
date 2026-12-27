@@ -2,7 +2,7 @@
 from flask import Flask, request, jsonify, render_template_string, redirect, abort, send_from_directory
 from decimal import Decimal, DecimalException, ROUND_DOWN
 from pathlib import Path
-import sqlite3, json, os, re, secrets, time, hmac
+import sqlite3, json, os, re, secrets, time, hmac, string
 from functools import wraps
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +16,7 @@ def db():
     return c
 with db() as c:
     c.executescript("""
+    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS quotes(id TEXT PRIMARY KEY, pair TEXT, amount TEXT, target TEXT, rate TEXT, expires INTEGER);
     CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, quote_id TEXT UNIQUE, token TEXT, idem TEXT UNIQUE, address TEXT, memo TEXT, email TEXT, status TEXT, created INTEGER, txid TEXT DEFAULT '');
     """)
@@ -27,18 +28,20 @@ def catalog():
         rates=json.load(f, parse_float=Decimal)["result"]
     assets=[{"id":"duco","name":"Duino-Coin","network":"duco","decimals":8}]
     pairs=[]
+    with db() as c: overrides=dict(c.execute("SELECT key,value FROM settings").fetchall())
+    fee=Decimal(overrides.get("fee","0"))
     for coin, v in rates.items():
         if not re.fullmatch("[a-z0-9]+",coin) or not v.get("listed") or coin=="duco": continue
         assets.append({"id":coin,"name":v.get("name",coin.upper()),"network":coin,"decimals":8})
         for direction, source, target in [("buy","duco",coin),("sell",coin,"duco")]:
-            rate=Decimal(str(v.get(direction,0)))
+            rate=Decimal(overrides.get(coin+"."+direction,str(v.get(direction,0)))) * (1-fee/100)
             if not rate.is_finite() or rate<=0: continue
-            minimum=Decimal(str(v.get("min_sell",0))) if direction=="sell" else Decimal(0)
+            minimum=Decimal(str(v.get("min_sell",0)))/rate if direction=="sell" else Decimal(0)
             pairs.append({"id":source+"-"+target,"source":source,"target":target,"rate":str(rate),"min":str(minimum or Decimal("0.00000001")),"max":"1000000000","enabled":True,"notice":v.get("notice",""),"liquidity":v.get("liquidity","")})
     return assets,pairs
 @app.get("/")
 @app.get("/index.html")
-def index(): return send_from_directory(ROOT,"index.html")
+def index(): return redirect("/trade")
 @app.get("/css/<path:name>")
 def css(name): return send_from_directory(ROOT/"css",name)
 @app.get("/v1/assets")
@@ -87,18 +90,30 @@ def status(oid):
     with db() as c: r=c.execute("SELECT * FROM orders WHERE id=?",(oid,)).fetchone()
     if not r or not hmac.compare_digest(request.headers.get("Authorization",""),"Bearer "+r["token"]): return err(404,"NOT_FOUND")
     return jsonify(order_id=oid,status=r["status"],txid=r["txid"])
+def credentials():
+    if os.environ.get("EXCHANGE_ADMIN_PASSWORD"):
+        return os.environ.get("EXCHANGE_ADMIN_USERNAME","admin"),os.environ["EXCHANGE_ADMIN_PASSWORD"]
+    path=Path(os.environ.get("EXCHANGE_CREDENTIALS",str(DB.parent / ".exchange-admin.json")))
+    if not path.exists():
+        alphabet=string.ascii_letters+string.digits
+        data=["".join(secrets.choice(alphabet) for _ in range(8)) for i in range(2)]
+        try:
+            fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,"w") as f: json.dump(data,f)
+        except FileExistsError: pass
+    return json.loads(path.read_text())
 def admin_auth(fn):
     @wraps(fn)
     def wrapped(*args,**kwargs):
-        password=os.environ.get("EXCHANGE_ADMIN_PASSWORD","")
+        username,password=credentials()
         auth=request.authorization
-        if not password or not auth or auth.username!="admin" or not hmac.compare_digest(auth.password or "",password):
+        if not password or not auth or auth.username!=username or not hmac.compare_digest(auth.password or "",password):
             return ("Admin authentication required",401,{"WWW-Authenticate":'Basic realm="Exchange admin"'})
         return fn(*args,**kwargs)
     return wrapped
 # CSRF token is signed using the operator password; never expose admin over plain HTTP.
 def csrf():
-    return hmac.new(os.environ["EXCHANGE_ADMIN_PASSWORD"].encode(),b"exchange-admin-form", "sha256").hexdigest()
+    return hmac.new(credentials()[1].encode(),b"exchange-admin-form", "sha256").hexdigest()
 @app.route("/admin",methods=["GET","POST"])
 @admin_auth
 def admin():
