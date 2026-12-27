@@ -4,6 +4,12 @@ from decimal import Decimal, DecimalException, ROUND_DOWN
 from pathlib import Path
 import sqlite3, json, os, re, secrets, time, hmac
 from functools import wraps
+from urllib.parse import urlsplit
+
+def load_config():
+    raw=(ROOT / "config.js").read_text(encoding="utf-8").strip()
+    return json.loads(raw.removeprefix("window.EXCHANGE_CONFIG = ").rstrip(";"))
+
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = Path(os.environ.get("EXCHANGE_DB", str(ROOT / "backend" / "exchange.sqlite3")))
@@ -23,7 +29,7 @@ def uid(): return secrets.token_urlsafe(24)
 def now(): return int(time.time())
 def err(code, name): return jsonify(error={"code":name}), code
 def catalog():
-    with (ROOT / "api/v1/rates").open() as f:
+    with (ROOT / load_config()["ratesPath"]).open() as f:
         rates=json.load(f, parse_float=Decimal)["result"]
     assets=[{"id":"duco","name":"Duino-Coin","network":"duco","decimals":8}]
     pairs=[]
@@ -36,6 +42,19 @@ def catalog():
             minimum=Decimal(str(v.get("min_sell",0))) if direction=="sell" else Decimal(0)
             pairs.append({"id":source+"-"+target,"source":source,"target":target,"rate":str(rate),"min":str(minimum or Decimal("0.00000001")),"max":"1000000000","enabled":True,"notice":v.get("notice",""),"liquidity":v.get("liquidity","")})
     return assets,pairs
+@app.after_request
+def cors(response):
+    u=urlsplit(load_config()["frontendBase"])
+    origin=f"{u.scheme}://{u.netloc}"
+    if request.path.startswith("/v1/") and request.headers.get("Origin")==origin:
+        response.headers["Access-Control-Allow-Origin"]=origin
+        response.headers["Vary"]="Origin"
+        response.headers["Access-Control-Allow-Methods"]="GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"]="Content-Type, Authorization, Idempotency-Key"
+    return response
+
+@app.get("/config.js")
+def config_js(): return send_from_directory(ROOT,"config.js")
 @app.get("/")
 @app.get("/index.html")
 def index(): return send_from_directory(ROOT,"index.html")
